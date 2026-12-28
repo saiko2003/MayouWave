@@ -1,0 +1,7 @@
+/** Ce qui est annoncé « entier » s'ouvre-t-il ? Adresse résolue puis premiers octets demandés, sur un échantillon par source. node tests/e2e/audit.mjs */
+import { launch } from './harness.mjs';
+const a = await launch({ volume: 0.02 }), Q = ['undertale', 'phonk', 'piano', 'remix 2024'];
+const r = await a.eval(async ({ net }, Q) => { const c = globalThis.mayou.ctx, out = {}; await Promise.all(['audius', 'hearthis', 'archive', 'openverse', 'radio'].map(async (id) => { const p = c.providers.get(id), o = out[id] = { ok: 0, ko: 0, pourquoi: [] };
+  for (const q of id === 'openverse' ? Q.slice(2, 3) : Q) { let l = []; try { const x = await p.search(q, { limit: 12, offset: 0 }); l = [...x.tracks ?? [], ...x.radios ?? []].filter((t) => t.playability === 'full'); } catch (e) { o.pourquoi.push('recherche : ' + e.message); }
+    for (const t of [l[0], l[3], l[7]].filter(Boolean)) try { const s = await p.resolve(t), res = await net.fetch(s.url, { headers: { range: 'bytes=0-2047' }, signal: AbortSignal.timeout(9000) }); await res.body?.cancel(); if (res.status < 300) o.ok++; else { o.ko++; o.pourquoi.push(`${t.title.slice(0, 40)} : ${res.status}`); } } catch (e) { o.ko++; o.pourquoi.push(`${t.title.slice(0, 40)} : ${String(e.message).slice(0, 70)}`); } } })); return out; }, Q);
+for (const k in r) console.log(k.padEnd(10), r[k].ok, 'ouverts,', r[k].ko, 'refusés', r[k].pourquoi.join(' | ')); await a.close(); process.exit(0);

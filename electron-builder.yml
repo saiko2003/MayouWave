@@ -1,0 +1,49 @@
+appId: com.saikomayou.mayouwave
+productName: MayouWave
+copyright: Saiko Mayou
+directories: { output: release, buildResources: assets/brand }
+electronDist: node_modules/electron/dist
+npmRebuild: false
+electronLanguages: [fr, en-US]
+files:
+  - package.json
+  - dist/main/**
+  - dist/preload/**
+  - dist/renderer/**
+  - assets/**
+  - '!**/*.map'
+  - '!assets/public/**'
+  - '!node_modules/**/{README*,CHANGELOG*,*.md,*.d.ts}'
+asarUnpack: ['**/node_modules/@img/**', '**/node_modules/sharp/**']
+# La licence et les composants tiers accompagnent le programme installé.
+extraResources: [LICENSE, THIRD_PARTY_NOTICES.md]
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true
+  enableCookieEncryption: true
+protocols: [{ name: MayouWave, schemes: [mayouwave] }]
+win:
+  icon: assets/brand/icon.ico
+  target: [{ target: nsis, arch: [x64] }]
+  artifactName: MayouWave-Installation-${version}-x64.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  shortcutName: MayouWave
+  installerIcon: assets/brand/icon.ico
+  uninstallerIcon: assets/brand/icon.ico
+  installerLanguages: [fr_FR, en_US]
+  # Playlists, favoris et réglages survivent à une désinstallation. Voir le README pour tout effacer.
+  deleteAppDataOnUninstall: false
+linux:
+  target: [{ target: deb, arch: [x64] }, { target: AppImage, arch: [x64] }]
+  icon: assets/brand/logo.png
+  category: AudioVideo
+  synopsis: Lecteur musical de bureau
+  maintainer: Saiko Mayou <216453114+saiko2003@users.noreply.github.com>
+  artifactName: MayouWave-${version}-linux-${arch}.${ext}
+  # Sans cette ligne, l'entrée de menu d'une AppImage ajoute « --no-sandbox ».
+  executableArgs: []
+publish: null

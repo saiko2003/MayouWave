@@ -1,0 +1,13 @@
+/** Playlist YouTube trouvée depuis l'onglet Playlists, ouverte puis lue dans MayouWave. node tests/e2e/listes.mjs "phonk" */
+import { launch, sleep, until } from './harness.mjs';
+const q = process.argv[2] ?? 'phonk', a = await launch({ volume: 0.02 }), m = a.main, st = () => a.eval(() => globalThis.mayou.ctx.explorer.state()), js = (s) => a.eval((_e, s) => globalThis.mayou.ctx.explorer.view.webContents.executeJavaScript(s, true), s);
+await a.resize(1320, 860); await m.fill('#search', q); await m.press('#search', 'Enter'); await sleep(3500); await m.click('[data-tab=playlists]'); await sleep(900); await a.shot('main', 'tests/.out/listes-1.png');
+await m.click('.places [data-place=youtube]'); await until(async () => (await st()).open, 15000, 'YouTube'); await until(async () => !(await st()).loading, 15000).catch(() => {}); await sleep(2500);
+const no = await js(`(() => { const b = [...document.querySelectorAll('button, input[type=submit]')].find((x) => /tout refuser|reject all/i.test(x.innerText || x.value || x.getAttribute('aria-label') || '')); if (b) b.click(); return !!b; })()`); await sleep(no ? 6000 : 1000);
+console.log('page', (await st()).url.slice(0, 120)); await a.eval(async () => { const { writeFileSync } = process.getBuiltinModule('node:fs'); writeFileSync('tests/.out/listes-2.png', (await globalThis.mayou.ctx.explorer.view.webContents.capturePage()).toPNG()); });
+const n = await until(() => js(`(() => { const l = [...document.querySelectorAll('a[href*="list=PL"]')]; if (!l.length) return 0; l[0].click(); return l.length; })()`), 12000, 'playlists YouTube'); console.log('playlists affichées', n);
+await until(async () => (await st()).list, 12000, 'playlist reconnue'); console.log('liste', (await st()).list); await sleep(800);
+const labels = await m.evaluate(() => document.querySelector('.ex-bar')?.innerText.replace(/\s+/g, ' ')); console.log('barre', labels); await m.click('.ex-bar >> text=Ouvrir la playlist');
+const rows = await until(() => m.evaluate(() => document.querySelectorAll('[role=row]').length), 25000, 'titres'); await sleep(1500); console.log('titres', rows, await m.evaluate(() => document.querySelector('h1')?.innerText)); await a.shot('main', 'tests/.out/listes-3.png');
+await m.locator('[role=row]').nth(1).dblclick(); const s = await until(async () => { const s = await a.snap(); return s.status === 'playing' && (await a.pos()) > 1500 && s; }, 20000, 'lecture'); console.log('joué', s.item.track.title, Math.round(s.durationMs / 1000), 's ; file', s.queue?.length ?? '?'); await sleep(500); await a.shot('main', 'tests/.out/listes-4.png');
+console.log('erreurs', a.errors.slice(0, 4)); await a.close(); process.exit(0);

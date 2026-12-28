@@ -1,0 +1,3 @@
+/** Assemble des captures en planche. node tests/e2e/montage.mjs sortie.png a.png b.png … */
+import sharp from 'sharp'; const [out, ...l] = process.argv.slice(2), C = 2, w = 960; const b = await Promise.all(l.map(async (f) => sharp(await sharp(f).resize(w).png().toBuffer()).toBuffer({ resolveWithObject: true }))); const h = Math.max(...b.map((x) => x.info.height));
+await sharp({ create: { width: w * C + 8, height: (h + 8) * Math.ceil(l.length / C), channels: 3, background: '#555' } }).composite(b.map((x, i) => ({ input: x.data, left: (i % C) * (w + 8), top: Math.floor(i / C) * (h + 8) }))).png().toFile(out);

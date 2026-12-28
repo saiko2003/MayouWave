@@ -1,0 +1,11 @@
+node_modules/
+dist/
+release/
+.tmp/
+*.log
+server/.data/
+.env
+tests/.out/
+.claude/
+.env.*
+*.local

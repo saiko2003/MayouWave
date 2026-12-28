@@ -1,0 +1,4 @@
+/** Contrôle complet : types, traductions, tests unitaires et serveur, construction. */
+import { spawn } from 'node:child_process'; const bin = (p) => `node_modules/${p}`;
+const run = (n, a) => new Promise((r) => { let o = ''; const t = Date.now(), p = spawn(process.execPath, a, { stdio: ['ignore', 'pipe', 'pipe'] }); for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { o += d; }); p.on('exit', (c) => { console.log(`${c ? '✘' : '✔'} ${n} (${((Date.now() - t) / 1000).toFixed(1)} s)`); if (c) console.log(o); r(c); }); });
+const c = await Promise.all([run('types', [bin('typescript/bin/tsc'), '--noEmit']), run('traductions', ['scripts/i18n.mjs']), run('tests unitaires et serveur', [bin('vitest/vitest.mjs'), 'run']), run('construction', ['scripts/build-all.mjs'])]); process.exit(c.some(Boolean) ? 1 : 0);

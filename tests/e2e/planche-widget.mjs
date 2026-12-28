@@ -1,0 +1,16 @@
+/** Planche des apparences du widget sur un fond clair-obscur. node tests/e2e/planche-widget.mjs <sortie.png> style,style… [survol] */
+import sharp from 'sharp'; import { launch, sleep, until } from './harness.mjs'; import { seed } from './seed.mjs'; import { fits } from './tient.mjs';
+const [out, list, hov] = process.argv.slice(2), styles = (list ?? 'glass,island,vinyl,neon,saiko,gaming,minimal').split(','), a = await launch(), T = await seed(a, {}), by = (n) => T.find((t) => t.title === n)?.id;
+const long = 'C418 - Aria Math | 8D AUDIO 🎧 (version longue remasterisée, extraits du concert)'; if (process.env.LONG) await a.eval((_e, [id, n]) => globalThis.mayou.ctx.db.run('UPDATE tracks SET title=?, artist=? WHERE id=?', n, 'Gorhol_8D et ses très nombreux invités de la soirée', id), [by('Éclats d’été'), long]);
+await a.api('settings.set', { patch: { widget: { announce: false, format: 'capsule', style: styles[0], ...(process.env.W ? JSON.parse(process.env.W) : {}) } } }); await a.api('player.play', { refs: [by(process.env.TITRE ?? 'Éclats d’été'), by('Nuit bleue'), by('Rêve')], index: 0, context: { kind: 'library', id: 'x', name: 'x' } }); await a.api('player.cmd', { type: 'repeat', mode: 'one' }); await until(async () => (await a.snap()).status === 'playing', 8000);
+await a.api('widget.toggle', { show: true }); const w = await a.page('widget.html'); await w.waitForSelector('.w'); await sleep(900);
+if (process.env.FILM) await a.eval(() => { const w = globalThis.mayou.ctx.win; w.setFilm(true); w.setFilm = () => {}; });
+const tiles = []; let y = 0; const W = 1480;
+for (const st of styles) { let x = 0, hm = 0; for (const f of process.env.FILM ? ['expanded'] : ['capsule', 'compact', 'expanded']) {
+  await a.api('settings.set', { patch: { widget: { style: st, format: f, pane: { glass: 'lyrics', island: 'queue', saiko: 'visual', neon: 'visual' }[st] ?? 'lyrics' } } }); await sleep(1100); if (hov) { await w.hover('.w', { position: { x: 30, y: 30 }, force: true }).catch(() => {}); await sleep(700); }
+  if (process.env.OPT) { await w.click('.w', { button: 'right', position: { x: 40, y: process.env.FILM ? 290 : 30 }, force: true }); await sleep(500); }
+  const bad = await fits(w); if (bad.length) console.log(st, f, bad.join(' | '));
+  const b = await w.locator('.w').boundingBox(), P = 46, clip = { x: Math.max(0, b.x - P), y: Math.max(0, b.y - P), width: b.width + 2 * P, height: b.height + 2 * P }; const png = await w.screenshot({ omitBackground: true, clip }); const m = await sharp(png).metadata(); tiles.push({ input: png, left: x, top: y }); x += m.width; hm = Math.max(hm, m.height); if (process.env.OPT) await w.click('.w', { button: 'right', position: { x: 40, y: process.env.FILM ? 290 : 30 }, force: true }); if (hov) { await w.mouse.move(1, 1); await sleep(500); } }
+  y += hm; }
+const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${y}"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#37506b"/><stop offset=".5" stop-color="#6d5a78"/><stop offset="1" stop-color="#22303c"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#a)"/></svg>`);
+await sharp(bg).composite(tiles).png().toFile(out); console.log('erreurs', a.errors.slice(0, 4), y); await a.close(); process.exit(0);

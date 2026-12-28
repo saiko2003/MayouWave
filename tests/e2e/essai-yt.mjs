@@ -1,0 +1,13 @@
+import { launch, sleep, until } from './harness.mjs';
+const a = await launch({ volume: 0.02 });
+await a.main.evaluate(() => { const f = document.createElement('iframe'); f.src = 'mayou://official/official.html'; f.allow = 'autoplay; encrypted-media; fullscreen'; f.style.cssText = 'position:fixed;right:20px;bottom:120px;width:480px;height:270px;z-index:99;border:0'; document.body.append(f); window.mayou.on('official', (c) => f.contentWindow.postMessage({ official: c }, 'mayou://official')); addEventListener('message', (m) => { if (m.origin === 'mayou://official') window.mayou.invoke('official.event', m.data.official); }); });
+await sleep(800);
+const r = await a.eval((_e, q) => globalThis.mayou.ctx.search.run(q, 1, () => {}), 'https://music.youtube.com/watch?v=dQw4w9WgXcQ');
+await a.api('player.play', { refs: [r.tracks[0]], index: 0, context: { kind: 'search', id: 'x', name: 'x' } });
+await until(async () => (await a.snap()).status === 'playing', 15000, 'lecture YT'); await sleep(2500); let s = await a.snap(); console.log('YT', s.status, Math.round(s.positionMs), s.durationMs, s.official);
+await a.api('player.cmd', { type: 'seek', ms: 60000 }); await sleep(1800); console.log('seek', Math.round(await a.pos()));
+await a.eval(() => globalThis.mayou.ctx.win.main.hide()); await sleep(900); s = await a.snap(); console.log('masquée', s.status, s.held); await a.eval(() => globalThis.mayou.ctx.win.main.show()); await sleep(2000); s = await a.snap(); console.log('réaffichée', s.status, s.held);
+const sc = await a.eval((_e, q) => globalThis.mayou.ctx.search.run(q, 2, () => {}), 'https://soundcloud.com/forss/flickermood'); console.log(sc.tracks[0]?.title, sc.tracks[0]?.artist);
+await a.api('player.play', { refs: [sc.tracks[0]], index: 0, context: { kind: 'search', id: 'x', name: 'x' } }); await sleep(5500); s = await a.snap(); console.log('SC', s.status, Math.round(s.positionMs), s.durationMs, s.official);
+const pl = await a.eval((_e, k) => globalThis.mayou.ctx.providers.get('youtube').album(k), 'PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI').catch((e) => ({ err: e.message })); console.log('playlist', pl.title ?? pl.err, pl.tracks?.length, pl.tracks?.slice(0, 2).map((t) => t.title));
+console.log(a.errors.slice(0, 5)); await a.close(); process.exit(0);

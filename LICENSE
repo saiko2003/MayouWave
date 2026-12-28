@@ -1,0 +1,72 @@
+LICENCE MAYOUWAVE — usage personnel, version 1.0
+
+Copyright © 2026 Saiko Mayou. Tous droits réservés, sauf ceux accordés ci-dessous.
+
+Cette licence couvre MayouWave : son code, ses visuels, ses textes et les programmes construits à
+partir d'eux (« le logiciel »). En le téléchargeant, en l'installant, en l'utilisant ou en le
+modifiant, tu l'acceptes.
+
+1. Ce que tu peux faire, gratuitement
+   a) Télécharger le logiciel depuis sa page officielle :
+      https://github.com/saiko2003/MayouWave
+   b) L'installer et l'utiliser sur tes appareils, pour un usage personnel et non commercial.
+   c) Lire le code, le modifier et le compiler, pour ton propre usage.
+
+2. Ce qui est interdit
+   a) Faire payer. Tu ne peux ni vendre, ni louer, ni échanger contre de l'argent ou un autre
+      avantage le logiciel, une version modifiée, ou un service qui s'en sert : pas d'abonnement,
+      pas de publicité, pas d'accès réservé à des payeurs ou à des donateurs. Aucun usage
+      commercial.
+   b) Redistribuer. Tu ne peux pas donner, publier, héberger, envoyer ou proposer au
+      téléchargement le logiciel, original ou modifié, en entier ou en partie, sous forme de code
+      comme de programme. Pour le faire connaître, donne le lien de la page officielle.
+   c) Retirer cette licence ou les mentions de droits d'auteur, ou présenter le logiciel comme le
+      tien.
+
+3. Copies sur GitHub
+   Les conditions d'utilisation de GitHub permettent à tout utilisateur de consulter un dépôt public
+   et d'en faire une copie (« fork ») à l'intérieur de GitHub. Cette licence n'y change rien. Une
+   telle copie reste soumise à la présente licence : elle sert à lire, à modifier pour soi ou à
+   proposer une modification ; elle ne peut ni offrir de version à télécharger, ni être utilisée
+   commercialement.
+
+4. Propositions de modification
+   Si tu proposes une modification (« pull request » ou autre), tu autorises l'auteur à l'intégrer
+   et à la diffuser avec le logiciel, sous cette licence ou une autre, sans contrepartie.
+
+5. Composants et services tiers
+   Le logiciel contient des composants écrits par d'autres (Electron, Chromium, React, libvips…),
+   listés dans THIRD_PARTY_NOTICES.md. Ils restent sous leurs propres licences : rien ici ne limite
+   les droits que ces licences te donnent sur eux. Les services comme YouTube, SoundCloud ou Spotify
+   ont leurs propres conditions, qui s'appliquent à ton utilisation.
+
+6. Fin de l'autorisation
+   Toute violation de cette licence met fin immédiatement à tes droits. Tu dois alors cesser
+   d'utiliser le logiciel, supprimer tes copies et retirer celles que tu as mises en ligne.
+
+7. Aucune garantie
+   Le logiciel est fourni « en l'état », sans garantie d'aucune sorte. Dans les limites permises par
+   la loi, l'auteur ne répond d'aucun dommage lié à son utilisation.
+
+8. Autre utilisation
+   Tout ce qui n'est pas autorisé ci-dessus demande l'accord écrit de l'auteur : ouvre une demande
+   (« issue ») sur la page officielle.
+
+---
+
+ENGLISH TRANSLATION (for information only: the French text above prevails)
+
+You may, free of charge: download MayouWave from its official page
+(https://github.com/saiko2003/MayouWave), install and use it for personal, non-commercial purposes,
+and read, modify and build the code for your own use.
+
+You may not: sell, rent or otherwise charge for the software, a modified version or a service that
+uses it (no subscriptions, ads or paywalls, no commercial use); give, publish, host, send or offer
+the software for download, original or modified, in whole or in part, as source or as a program
+(share the link to the official page instead); remove this license or the copyright notices, or
+present the software as your own.
+
+GitHub's terms let any user view and fork a public repository within GitHub. A fork stays under this
+license. Contributions you propose may be used by the author under this or any other license.
+Third-party components keep their own licenses. Any breach ends your rights immediately. The software
+is provided "as is", without warranty. Anything else requires the author's written permission.
