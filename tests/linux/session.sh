@@ -10,6 +10,8 @@ pactl load-module module-null-sink sink_name=mayou >/dev/null
 pactl set-default-sink mayou
 # Un seul scénario à la fois : le son mesuré est alors celui de l'application testée.
 export MAYOU_MONITOR=mayou.monitor MAYOU_LANES=1 MAYOU_SLOW=2
+# Sans gestionnaire de fenêtres, « réduire » ne fait rien.
+openbox >/dev/null 2>&1 &
 picom --backend xrender >/dev/null 2>&1 &
-trap 'kill %1 2>/dev/null || true; pulseaudio --kill || true' EXIT
+trap 'kill %1 %2 2>/dev/null || true; pulseaudio --kill || true' EXIT
 "$@"

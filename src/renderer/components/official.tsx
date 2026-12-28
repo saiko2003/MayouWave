@@ -14,7 +14,7 @@ import { addToPlaylistMenu } from './tracks';
  * Il se place dans le panneau « En écoute » ou le plein écran ; à défaut il flotte au-dessus du lecteur.
  */
 export function OfficialFrame() {
-  const t = useT(), box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null), service = useStore((s) => s.player.official), x = useStore((s) => s.player.item?.track), [born, setBorn] = useState(false), [listing, setListing] = useState(false), [free, setFree] = useState(false), show = !!service || listing;
+  const t = useT(), box = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null), mini = useStore((s) => s.settings.widget.miniVideo), service = useStore((s) => s.player.official), x = useStore((s) => s.player.item?.track), [born, setBorn] = useState(false), [listing, setListing] = useState(false), [free, setFree] = useState(false), show = !!service || listing;
   useOfficialLink(frame, (c: OfficialCommand) => { setBorn(true); if (c.c === 'list') { setListing(true); setTimeout(() => setListing(false), 15000); } }, () => setListing(false));
   // La place est relue à chaque image : le lecteur suit le panneau qui s'ouvre, se redimensionne ou défile.
   useEffect(() => {
@@ -23,13 +23,14 @@ export function OfficialFrame() {
     const loop = (): void => {
       id = requestAnimationFrame(loop); const el = box.current; if (!el) return;
       let r: { x: number; y: number; w: number; h: number } | null = null;
-      for (const s of [...document.querySelectorAll<HTMLElement>('[data-official]')].reverse()) { const b = s.getBoundingClientRect(), clip = s.closest('.rp-body, .fs')?.getBoundingClientRect(); if (b.width >= 200 && b.height >= 200 && (!clip || (b.top >= clip.top - 2 && b.bottom <= clip.bottom + 2 && b.left >= clip.left - 2 && b.right <= clip.right + 2))) { r = { x: b.left, y: b.top, w: b.width, h: b.height }; break; } }
-      setFree(!r); r ??= { x: innerWidth - 376, y: innerHeight - 124 - 203, w: 360, h: 203 };
+      // En mini, le lecteur ne prend aucune place réservée : il flotte dans un coin, au plus petit format permis.
+      if (!mini) for (const s of [...document.querySelectorAll<HTMLElement>('[data-official]')].reverse()) { const b = s.getBoundingClientRect(), clip = s.closest('.rp-body, .fs')?.getBoundingClientRect(); if (b.width >= 200 && b.height >= 200 && (!clip || (b.top >= clip.top - 2 && b.bottom <= clip.bottom + 2 && b.left >= clip.left - 2 && b.right <= clip.right + 2))) { r = { x: b.left, y: b.top, w: b.width, h: b.height }; break; } }
+      setFree(!r); r ??= mini ? { x: innerWidth - 216, y: innerHeight - 124 - 200, w: 200, h: 200 } : { x: innerWidth - 376, y: innerHeight - 124 - 203, w: 360, h: 203 };
       const k = `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.w)},${Math.round(r.h)}`; if (k === last) return; last = k;
       el.style.left = `${Math.round(r.x)}px`; el.style.top = `${Math.round(r.y)}px`; el.style.width = `${Math.round(r.w)}px`; el.style.height = `${Math.round(r.h)}px`;
     };
     loop(); return () => cancelAnimationFrame(id);
-  }, [show]);
+  }, [show, mini]);
   useEffect(() => { document.documentElement.classList.toggle('official-free', show && free); return () => document.documentElement.classList.remove('official-free'); }, [show, free]);
   if (!born) return null;
   return <div ref={box} className={`official ${show ? '' : 'away'}`} aria-label={service ? `${SOURCE[service]} : ${x?.title ?? ''}` : t('Lecteur officiel')}><iframe ref={frame} src={`${OFFICIAL}/official.html`} title={t('Lecteur officiel')} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" /></div>;

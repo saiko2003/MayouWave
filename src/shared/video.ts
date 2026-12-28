@@ -2,6 +2,8 @@
 export interface Area { x: number; y: number; width: number; height: number }
 /** YouTube exige 200 × 200 points d'affichage au moins : la barre de titre de la fenêtre s'y ajoute. */
 export const VIDEO_MIN = { width: 340, height: 260 };
+/** Le plus petit lecteur que YouTube accepte : 200 × 200 points. */
+export const VIDEO_MINI = 200;
 /** Coin bas-droit de l'écran, en 16:9, à peu près un tiers de sa largeur. */
 export function videoDefault(a: Area): Area {
   const width = Math.min(a.width - 48, Math.max(VIDEO_MIN.width, Math.min(960, Math.round(a.width * 0.36))));

@@ -5,6 +5,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { peak, scenario, sleep, tmp, until } from '../e2e/harness.mjs';
 import { seed } from '../e2e/seed.mjs';
+import { isolation } from './bac.mjs';
 
 const out = path.resolve(import.meta.dirname, '../.out/linux'), suffix = process.env.MAYOU_NOM ?? 'paquet';
 mkdirSync(out, { recursive: true });
@@ -37,10 +38,8 @@ await scenario(`Linux (${suffix}) : son, touches multimédias, bac à sable, tro
 
   /* Bac à sable : réellement actif dans les pages */
   const pids = await a.eval(({ app }) => app.getAppMetrics().filter((m) => m.type === 'Tab').map((m) => m.pid));
-  const modes = pids.map((pid) => /^Seccomp:\s*(\d)/m.exec(readFileSync(`/proc/${pid}/status`, 'utf8'))?.[1]);
-  const open = await a.eval(({ app }) => app.commandLine.hasSwitch('no-sandbox'));
-  if (process.env.MAYOU_SANS_BAC) check('lanceur AppImage : le système refuse le bac à sable, l’application le sait', open, 'attendu sur cette machine');
-  else check('les pages tournent dans le bac à sable', !open && modes.length > 0 && modes.every((m) => m === '2'), `no-sandbox=${open}, seccomp=${modes.join(',')}`);
+  const iso = pids.map(isolation);
+  check('les pages tournent dans le bac à sable', iso.length > 0 && iso.every((i) => i.enferme), JSON.stringify(iso));
 
   /* Trousseau : sans chiffrement réel, rien n'est écrit sur le disque */
   const backend = await a.eval(({ safeStorage }) => safeStorage.getSelectedStorageBackend());

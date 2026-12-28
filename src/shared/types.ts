@@ -182,6 +182,8 @@ export interface Settings {
     format: WidgetFormat; pane: WidgetPane; visible: boolean; x: number | null; y: number | null; displayId: number | null;
     alwaysOnTop: boolean; locked: boolean; opacity: number; scale: number; clickThrough: boolean; sober: boolean; gameMode: boolean; snap: boolean; solid: boolean; keyboard: boolean;
     style: WidgetStyle; announce: boolean;
+    /** Lecteur officiel au plus petit format permis (200 × 200) : widget, fenêtre vidéo et fenêtre principale. */
+    miniVideo: boolean;
     /** S'ouvre seul quand la fenêtre principale est réduite ou fermée, et se range à son retour. */
     auto: boolean;
   };

@@ -1,6 +1,8 @@
 import { scenario, sleep, tmp, until } from './harness.mjs'; import { seed } from './seed.mjs';
 await scenario('7. Paroles : ligne, mot, absentes, seek, décalage, restauration', async ({ check, start }) => {
-  const profile = tmp('mw-profil'); let a = await start({ profile }); const T = await seed(a, { history: false }), by = (n) => T.find((t) => t.title === n); await a.resize(1440, 900); await a.api('settings.set', { patch: { rightPanel: 'lyrics', lyricsView: { online: false } } });
+  const profile = tmp('mw-profil'); let a = await start({ profile }); const T = await seed(a, { history: false });
+  // Le dossier « copie » contient un double sans paroles, et l'ordre des deux dépend du système.
+  const where = await a.eval((_e, ids) => ids.map((id) => (globalThis.mayou.ctx.library ?? globalThis.mayou.ctx.lib).filePath(id)), T.map((t) => t.id)), by = (n) => T.find((t, i) => t.title === n && !/[\\/]copie[\\/]/.test(where[i])); await a.resize(1440, 900); await a.api('settings.set', { patch: { rightPanel: 'lyrics', lyricsView: { online: false } } });
   const play = async (n, ms = 0) => { await a.api('player.play', { refs: [by(n).id], index: 0, context: { kind: 'library', id: '', name: '' }, startMs: ms }); await until(async () => { const s = await a.snap(); return s.status === 'playing' && s.item.track.title === n; }, 5000, n); return until(async () => { const l = await a.api('lyrics.get'); return l && l.trackId === by(n).id && l.status !== 'loading' && l; }, 5000, 'paroles'); };
   const active = () => a.main.evaluate(() => document.querySelector('.rightpane .ly .ll.active')?.textContent?.trim() ?? '');
   let l = await play('Nuit bleue'); check('fichier LRC reconnu ligne par ligne', l.lyrics.kind === 'line' && l.lyrics.lines.length >= 4, l.lyrics.source); await a.api('player.cmd', { type: 'seek', ms: 3300 }); await sleep(500); const x = await active(); check('ligne active juste après un saut', x.startsWith('Deuxième'), x);

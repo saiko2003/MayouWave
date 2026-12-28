@@ -18,7 +18,7 @@ export const defaults: Settings = {
   sidebarWidth: 280, sidebarCollapsed: false, rightPanel: 'now', rightWidth: 340,
   volume: 0.6, muted: false, crossfadeSec: 0, gapless: true, normalize: true, limiter: true,
   eqEnabled: false, eqPreamp: 0, eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], eqPreset: 'Plat', eqCustom: [], balance: 0, outputDevice: '', pauseOnDisconnect: true, preservePitch: true, quality: 'auto',
-  widget: { format: 'compact', pane: 'lyrics', visible: false, x: null, y: null, displayId: null, alwaysOnTop: true, locked: false, opacity: 1, scale: 1, clickThrough: false, sober: false, gameMode: false, snap: true, solid: false, keyboard: false, style: 'glass', announce: true, auto: true },
+  widget: { format: 'compact', pane: 'lyrics', visible: false, x: null, y: null, displayId: null, alwaysOnTop: true, locked: false, opacity: 1, scale: 1, clickThrough: false, miniVideo: false, sober: false, gameMode: false, snap: true, solid: false, keyboard: false, style: 'glass', announce: true, auto: true },
   lyricsWindow: { visible: false, x: null, y: null, width: 820, height: 190, font: 'Geologica Variable', size: 40, stroke: 3, strokeColor: '#07050D', color: '#FFFFFF', bg: 0.35, alwaysOnTop: true, locked: false },
   videoWindow: { x: null, y: null, width: 640, height: 360 },
   lyricsView: { size: 34, align: 'left', transition: 420, contrast: 0.35, karaoke: true, online: true },

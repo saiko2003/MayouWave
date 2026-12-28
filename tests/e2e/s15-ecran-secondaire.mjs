@@ -55,6 +55,15 @@ await scenario('15. Second écran : la vidéo YouTube joue dans sa propre fenêt
   const again = await when('de nouveau sur le second écran', (s) => s.video && s.host === 'video' && s.status === 'playing' && s.pos > back.pos + 800);
   check('de nouveau réduite : la vidéo revient et joue', !!again, again ?? await st());
 
+  // Vidéo mini : la fenêtre se réduit sur le même coin, le lecteur garde 200 × 200.
+  const before = (await st()).vb;
+  await a.api('settings.set', { patch: { widget: { miniVideo: true } } }); await sleep(1200);
+  const m = await st(), c = m.cb;
+  check('vidéo mini : lecteur de 200 × 200 au même coin, la musique continue', m.video && c.width >= 200 && c.width < 215 && c.height >= 200 && c.height < 215 && Math.abs(m.vb.x + m.vb.width - (before.x + before.width)) <= 2 && Math.abs(m.vb.y + m.vb.height - (before.y + before.height)) <= 2 && m.pos > again.pos, `${c.width} × ${c.height}`);
+  check('rien ne recouvre le lecteur mini', (await cover()) === 0);
+  await a.api('settings.set', { patch: { widget: { miniVideo: false } } }); await sleep(1200);
+  const g = (await st()).vb; check('grande vidéo retrouvée à sa place', Math.abs(g.width - before.width) <= 2 && Math.abs(g.height - before.height) <= 2 && Math.abs(g.x - before.x) <= 2 && Math.abs(g.y - before.y) <= 2, `${g.width} × ${g.height}`);
+
   // 5. Fermée à la main : pause, aucune vidéo cachée qui joue.
   await closeVideo();
   const closed = await when('fermée : lecture en pause', (s) => !s.video && s.held && s.status === 'paused', 6000);

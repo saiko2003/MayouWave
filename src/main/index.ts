@@ -38,10 +38,14 @@ const profile = flag('mayou-profile');
 app.setName('MayouWave');
 app.setAppUserModelId('com.saikomayou.mayouwave');
 app.setPath('userData', profile ? path.resolve(profile) : path.join(app.getPath('appData'), 'MayouWave'));
+// Lu avant enableSandbox(), qui retire l'option de la ligne de commande sans rallumer ce qui est déjà lancé.
+const noSandbox = process.argv.includes('--no-sandbox');
 app.enableSandbox();
 // Sous Wayland, une fenêtre ne choisit pas sa place : le widget et la vidéo passent par XWayland quand il est là.
-if (LINUX && !app.commandLine.hasSwitch('ozone-platform') && process.env['WAYLAND_DISPLAY'] && process.env['DISPLAY']) app.commandLine.appendSwitch('ozone-platform', 'x11');
-const locked = app.requestSingleInstanceLock();
+// Le système d'affichage est choisi avant ce script : la seule façon de le changer est de relancer avec l'option.
+const restart = LINUX && !!process.env['WAYLAND_DISPLAY'] && !!process.env['DISPLAY'] && !process.argv.some((a) => a.startsWith('--ozone-platform='));
+if (restart) { app.relaunch({ execPath: process.env['APPIMAGE'] || process.execPath, args: [...process.argv.slice(1), '--ozone-platform=x11'] }); app.exit(0); }
+const locked = !restart && app.requestSingleInstanceLock();
 if (!locked) app.quit(); else void app.whenReady().then(start).catch((e: unknown) => { console.error('[démarrage]', e); app.exit(1); });
 
 function start(): void {
@@ -178,6 +182,7 @@ function start(): void {
     if (s.widget !== prev.widget) {
       if (s.widget.clickThrough && !prev.widget.clickThrough && !win.clickThroughSafe()) { toast(LINUX ? 'Le raccourci de sortie n’a pas pu être réservé par le système. Choisis-en un autre avant d’activer ce mode.' : 'Le raccourci de sortie n’a pas pu être réservé par Windows. Choisis-en un autre avant d’activer ce mode.', 'error'); settings.set({ widget: { clickThrough: false } }); return; }
       win.applyWidget(s.widget, prev.widget);
+      if (s.widget.miniVideo !== prev.widget.miniVideo) win.resizeVideo();
     }
     win.applyLyrics(s.lyricsWindow, prev.lyricsWindow);
     if (!rebinding && JSON.stringify(s.globalShortcuts) !== JSON.stringify(prev.globalShortcuts)) bindGlobals();
@@ -188,7 +193,7 @@ function start(): void {
     discord.update(player.snapshot(), s);
   });
 
-  const tray = new AppTray(res(iconFile('tray.ico')), { toggle: () => player.toggle(), next: () => player.next(), prev: () => player.prev(), volume: (v) => settings.set({ volume: v, muted: false }), mute: () => settings.set({ muted: !settings.value.muted }), widget: () => win.toggleWidget(), clickThrough: actions['clickThrough']!, lyrics: () => win.toggleLyrics(), open: () => win.showMain(), quit });
+  const tray = new AppTray(res(iconFile('tray.ico')), { toggle: () => player.toggle(), next: () => player.next(), prev: () => player.prev(), volume: (v) => settings.set({ volume: v, muted: false }), mute: () => settings.set({ muted: !settings.value.muted }), widget: () => win.toggleWidget(), clickThrough: actions['clickThrough']!, miniVideo: () => settings.set({ widget: { miniVideo: !settings.value.widget.miniVideo } }), lyrics: () => win.toggleLyrics(), open: () => win.showMain(), quit });
   tray.update(player.snapshot(), settings.value, win.widgetUp());
 
   const ctx: Ctx = { official, explorer, secrets, db, lib, player, art, providers, col, imports, lyrics, search, settings, social, spotify, taste, win, quit, globalShortcuts: () => globals, toast, subscribe: (id, on) => { if (on) subs.add(id); else subs.delete(id); visibility(); }, firstRun };
@@ -246,7 +251,7 @@ function start(): void {
   if (settings.value.lyricsWindow.visible) win.toggleLyrics(true);
   setTimeout(() => { imports.recover(); lib.start(); art.trim(); void social.refresh(); receive(process.argv); }, 900);
   // Le lanceur d'une AppImage coupe le bac à sable quand le système le lui refuse : ce n'est jamais passé sous silence.
-  if (LINUX && app.commandLine.hasSwitch('no-sandbox') && !testing) { console.warn('[sécurité] Chromium tourne sans bac à sable'); setTimeout(() => toast('MayouWave tourne sans le bac à sable de sécurité de Chromium. Sur Ubuntu ou Debian, installe plutôt le paquet .deb.', 'error'), 4000); }
+  if (LINUX && noSandbox) { console.warn('[sécurité] Chromium tourne sans bac à sable'); if (!testing) setTimeout(() => toast('MayouWave tourne sans le bac à sable de sécurité de Chromium. Sur Ubuntu ou Debian, installe plutôt le paquet .deb.', 'error'), 4000); }
 
   app.on('window-all-closed', () => { /* la lecture continue sans fenêtre visible */ });
   app.on('before-quit', () => { quitting = true; win.quitting = true; });

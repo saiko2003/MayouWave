@@ -15,7 +15,8 @@ const alive = new Set(), stop = (pid) => { try { process.kill(pid); } catch { /*
 export async function launch({ profile = tmp('mw-profil'), args = [], exe = process.env.MAYOU_EXE, volume = 0.02 } = {}) {
   const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE;
   const root = path.resolve(import.meta.dirname, '../..');
-  const app = await _electron.launch({ ...(exe ? { executablePath: exe, args: [] } : { executablePath: createRequire(import.meta.url)('electron'), args: [root] }), env, ...{ args: [...(exe ? [] : [root]), '--mayou-test', `--mayou-profile=${profile}`, ...args] } });
+  // Sans « chromiumSandbox », Playwright ajoute --no-sandbox sous Linux : les tests ne verraient pas l'application telle qu'elle tourne.
+  const app = await _electron.launch({ chromiumSandbox: true, ...(exe ? { executablePath: exe, args: [] } : { executablePath: createRequire(import.meta.url)('electron'), args: [root] }), env, ...{ args: [...(exe ? [] : [root]), '--mayou-test', `--mayou-profile=${profile}`, ...args] } });
   const errors = [];
   app.process().stderr.on('data', (d) => { const s = String(d); if (/Uncaught|TypeError|ReferenceError|UnhandledPromise/.test(s)) errors.push(s.trim()); });
   const watch = (p) => { p.on('pageerror', (e) => errors.push(`${p.url()} : ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${p.url()} : ${m.text()}`); }); };

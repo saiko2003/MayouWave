@@ -4,7 +4,9 @@ import { scenario, sleep, until } from './harness.mjs';
 mkdirSync('tests/.out', { recursive: true });
 await scenario('Titres entiers et playlists', async ({ check, start }) => {
   const a = await start({ volume: 0.02 }), ctx = { kind: 'search', id: 'x', name: 'x' }, m = a.main, dz = (q) => a.eval(async (_e, q) => (await globalThis.mayou.ctx.providers.get('deezer').search(q, { limit: 5, offset: 0 })).tracks[0], q);
-  const full = async (ms = 20000) => until(async () => { const s = await a.snap(); return s.status === 'playing' && s.durationMs > 45000 && (await a.pos()) > 1500 && s; }, ms, 'lecture entière'), ex = () => a.eval(() => globalThis.mayou.ctx.explorer.state());
+  let seen = null;
+  const full = (ms = 20000) => until(async () => { const s = seen = await a.snap(); return s.status === 'playing' && s.durationMs > 45000 && (await a.pos()) > 1500 && s; }, ms, 'lecture entière').catch((e) => { throw new Error(`${e.message} ${JSON.stringify({ status: seen?.status, source: seen?.item?.track?.provider, titre: seen?.item?.track?.title, duree: seen?.durationMs, erreur: seen?.error })}`); });
+  const ex = () => a.eval(() => globalThis.mayou.ctx.explorer.state());
   const js = (s) => a.eval((_e, s) => globalThis.mayou.ctx.explorer.view.webContents.executeJavaScript(s, true), s);
   await a.resize(1320, 860);
   check('les extraits sont coupés par défaut', (await a.eval(() => globalThis.mayou.ctx.settings.value.previews)) === false);

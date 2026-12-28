@@ -20,7 +20,7 @@ jobs:
       - name: Outils de test (son, écran virtuel, compositeur, Wayland)
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg xvfb pulseaudio pulseaudio-utils picom x11-utils imagemagick playerctl dbus-x11 weston xwayland libnotify4
+          sudo apt-get install -y ffmpeg xvfb pulseaudio pulseaudio-utils picom openbox x11-utils imagemagick playerctl dbus-x11 weston xwayland libnotify4
       - run: npm ci
       - name: Types, traductions, tests unitaires, construction
         run: npm run check
@@ -47,18 +47,18 @@ jobs:
           for i in $(seq 1 50); do grep -q "xserver listening on display" weston.log && break; sleep 0.2; done
           export DISPLAY="$(grep -o 'xserver listening on display :[0-9]*' weston.log | grep -o ':[0-9]*')" WAYLAND_DISPLAY=wayland-mayou XDG_SESSION_TYPE=wayland
           echo "XWayland $DISPLAY"
-          node tests/linux/wayland.mjs
+          node tests/linux/lancement.mjs
       - name: AppImage, bac à sable autorisé par le système
         if: success() || failure()
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           chmod +x release/*.AppImage
           MAYOU_EXE="$(ls "$PWD"/release/*.AppImage)" MAYOU_NOM=appimage APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash tests/linux/session.sh node tests/linux/linux.mjs
-      - name: AppImage, bac à sable refusé (Ubuntu par défaut)
+      - name: AppImage lancée comme par un utilisateur (Ubuntu par défaut)
         if: success() || failure()
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
-          MAYOU_EXE="$(ls "$PWD"/release/*.AppImage)" MAYOU_NOM=appimage-ubuntu MAYOU_SANS_BAC=1 APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash tests/linux/session.sh node tests/linux/linux.mjs
+          MAYOU_EXE="$(ls "$PWD"/release/*.AppImage)" APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a -s "-screen 0 1920x1080x24" dbus-run-session -- bash tests/linux/session.sh node tests/linux/lancement.mjs
       - name: Paquets
         if: success() || failure()
         uses: actions/upload-artifact@v7
@@ -75,6 +75,7 @@ jobs:
           name: resultats-linux
           include-hidden-files: true
           path: |
+            tests/.out/*.png
             tests/.out/resultats
             tests/.out/linux
             weston.log

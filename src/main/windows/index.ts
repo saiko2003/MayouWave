@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen, shell, type Display, type Rectangle, type W
 import path from 'node:path';
 import type { Settings } from '@shared/types';
 import { cardSize, PAD, reach, type Anchor } from '@shared/widget';
-import { pickSecondary, videoDefault } from '@shared/video';
+import { pickSecondary, VIDEO_MIN, VIDEO_MINI, videoDefault, type Area } from '@shared/video';
 import type { SettingsStore } from '../services/settings';
 import { LINUX } from '../platform';
 
@@ -99,24 +99,41 @@ export class Windows {
     const d = this.videoDisplay();
     if (!d || this.videoUp()) return;
     if (!this.video || this.video.isDestroyed()) this.createVideo();
-    const s = this.store.value.videoWindow, saved = s.x != null && s.y != null && this.onScreen({ x: s.x, y: s.y, width: s.width, height: s.height });
-    this.video!.setBounds(saved ? { x: s.x!, y: s.y!, width: s.width, height: s.height } : videoDefault(d.workArea));
+    this.sizeVideo(this.videoRect(d));
     if (this.video!.isMinimized()) this.video!.restore();
     this.video!.showInactive();
   }
+  /** Place et taille de la grande vidéo : celles mémorisées si elles sont encore visibles. */
+  private videoRect(d: Display): Area {
+    const s = this.store.value.videoWindow, saved = s.x != null && s.y != null && this.onScreen({ x: s.x, y: s.y, width: s.width, height: s.height });
+    return saved ? { x: s.x!, y: s.y!, width: s.width, height: s.height } : videoDefault(d.workArea);
+  }
+  /** En mini, la fenêtre garde le coin bas-droit de la grande, avec un lecteur de 200 × 200 (le cadre s'y ajoute). */
+  private sizeVideo(big: Area): void {
+    const v = this.video!, mini = this.store.value.widget.miniVideo;
+    v.setResizable(true);
+    const [w, h] = v.getSize() as [number, number], [cw, ch] = v.getContentSize() as [number, number], small = { width: VIDEO_MINI + w - cw, height: VIDEO_MINI + h - ch };
+    v.setMinimumSize(mini ? small.width : VIDEO_MIN.width, mini ? small.height : VIDEO_MIN.height);
+    v.setBounds(mini ? { x: big.x + big.width - small.width, y: big.y + big.height - small.height, ...small } : big);
+    v.setResizable(!mini);
+  }
+  /** Le format choisi change pendant que la vidéo est affichée. */
+  resizeVideo(): void { const d = this.videoDisplay(); if (d && this.videoUp()) this.sizeVideo(this.videoRect(d)); }
   hideVideo(): void { const v = this.video; if (v && !v.isDestroyed() && v.isVisible()) v.hide(); }
   /** Un geste de lecture rouvre la vidéo que l'utilisateur avait fermée. */
   reopenVideo(): void { if (!this.videoDismissed) return; this.videoDismissed = false; this.onVisibility(); }
   /** Écran débranché ou résolution changée : la vidéo revient dans la zone visible. Sans second écran, la visibilité est revue : lecture au widget, ou pause. */
   rescueVideo(): void {
     const v = this.video;
-    if (v && !v.isDestroyed() && v.isVisible() && !this.onScreen(v.getBounds())) { const d = this.videoDisplay(); if (d) v.setBounds(videoDefault(d.workArea)); }
+    if (v && !v.isDestroyed() && v.isVisible() && !this.onScreen(v.getBounds())) { const d = this.videoDisplay(); if (d) this.sizeVideo(videoDefault(d.workArea)); }
     this.onVisibility();
   }
   private createVideo(): void {
     const w = new BrowserWindow({ width: 640, height: 360, minWidth: 340, minHeight: 260, show: false, backgroundColor: '#000000', title: 'MayouWave — Vidéo', icon: this.icon, autoHideMenuBar: true, webPreferences: { ...base('ui'), autoplayPolicy: 'no-user-gesture-required' } });
     harden(w); w.removeMenu(); this.video = w;
-    const save = (): void => { if (this.videoSave) clearTimeout(this.videoSave); this.videoSave = setTimeout(() => { if (w.isDestroyed() || w.isFullScreen()) return; const b = w.getNormalBounds(); this.store.set({ videoWindow: { x: b.x, y: b.y, width: b.width, height: b.height } }); }, 400); };
+    const save = (): void => { if (this.videoSave) clearTimeout(this.videoSave); this.videoSave = setTimeout(() => { if (w.isDestroyed() || w.isFullScreen()) return; const b = w.getNormalBounds(), s = this.store.value.videoWindow;
+      // En mini, seule la place change : la grande taille est gardée, accrochée au même coin bas-droit.
+      this.store.set({ videoWindow: this.store.value.widget.miniVideo ? { x: b.x + b.width - s.width, y: b.y + b.height - s.height, width: s.width, height: s.height } : { x: b.x, y: b.y, width: b.width, height: b.height } }); }, 400); };
     w.on('move', save); w.on('resize', save);
     // Fermer ou réduire la vidéo l'arrête : rien ne joue dans une fenêtre cachée ou réduite.
     w.on('close', (e) => { if (this.quitting) return; e.preventDefault(); this.videoDismissed = true; this.onVisibility(); });
@@ -194,7 +211,7 @@ export class Windows {
     if (!prev || prev.opacity !== s.opacity) w.setOpacity(this.film ? 1 : s.opacity);
     if (prev && prev.keyboard !== s.keyboard) { w.setFocusable(s.keyboard); w.setSkipTaskbar(true); }
     this.mouse();
-    if (prev && (prev.format !== s.format || prev.scale !== s.scale || prev.style !== s.style)) this.resizeWidget(prev);
+    if (prev && (prev.format !== s.format || prev.scale !== s.scale || prev.style !== s.style || prev.miniVideo !== s.miniVideo)) this.resizeWidget(prev);
   }
   /** Sous Linux, une fenêtre traversante ne reçoit plus la souris et ne pourrait plus se réactiver : seul le mode choisi la rend traversante. */
   private mouse(): void { const w = this.widget; if (!w) return; const through = this.store.value.widget.clickThrough || (!LINUX && !this.pointerInside); w.setIgnoreMouseEvents(through, { forward: true }); }
