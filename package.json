@@ -1,14 +1,17 @@
 {
   "name": "mayouwave",
   "productName": "MayouWave",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Lecteur musical de bureau MayouWave",
   "author": "Saiko Mayou",
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://github.com/saiko2003/MayouWave",
-  "repository": { "type": "git", "url": "git+https://github.com/saiko2003/MayouWave.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/saiko2003/MayouWave.git"
+  },
   "main": "dist/main/index.cjs",
   "scripts": {
     "postinstall": "node node_modules/electron/install.js",

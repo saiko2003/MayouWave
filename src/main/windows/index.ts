@@ -2,7 +2,7 @@ import { app, BrowserWindow, screen, shell, type Display, type Rectangle, type W
 import path from 'node:path';
 import type { Settings } from '@shared/types';
 import { cardSize, PAD, reach, type Anchor } from '@shared/widget';
-import { pickSecondary, VIDEO_MIN, VIDEO_MINI, videoDefault, type Area } from '@shared/video';
+import { areaFor, dodge, keepInside, pickSecondary, VIDEO_BAR, VIDEO_MIN, VIDEO_MINI, videoDefault, type Area } from '@shared/video';
 import type { SettingsStore } from '../services/settings';
 import { LINUX } from '../platform';
 
@@ -80,18 +80,27 @@ export class Windows {
   showMain(): void { const w = this.main && !this.main.isDestroyed() ? this.main : this.createMain(); if (w.isMinimized()) w.restore(); w.show(); w.focus(); }
   private onScreen(r: Rectangle): boolean { return screen.getAllDisplays().some(({ workArea: a }) => r.x < a.x + a.width - 80 && r.x + r.width > a.x + 80 && r.y >= a.y - 20 && r.y < a.y + a.height - 60); }
 
-  /* ---------- Vidéo officielle sur un second écran ---------- */
-  /** Le lecteur YouTube a sa propre fenêtre, sur un écran qui n'est pas celui de l'appli : affichée, jamais cachée. */
+  /* ---------- Vidéo officielle dans sa propre fenêtre ---------- */
+  /** Sur un second écran, ou détachée du widget : affichée, jamais cachée. */
   video: BrowserWindow | null = null;
   /** Fermée ou réduite par l'utilisateur : la lecture reste en pause jusqu'à un geste de lecture ou un nouveau titre. */
   videoDismissed = false;
   private videoSave: NodeJS.Timeout | null = null;
-  /** Écran de la vidéo : celui qui n'est pas celui de la fenêtre principale. Aucun si l'ordinateur n'en a qu'un. */
-  videoDisplay(): Display | null {
-    const here = this.main && !this.main.isDestroyed() ? screen.getDisplayMatching(this.main.getNormalBounds()) : screen.getPrimaryDisplay();
-    return pickSecondary(screen.getAllDisplays(), here.id);
+  private mainDisplay(): Display { return this.main && !this.main.isDestroyed() ? screen.getDisplayMatching(this.main.getNormalBounds()) : screen.getPrimaryDisplay(); }
+  private secondDisplay(): Display | null { return pickSecondary(screen.getAllDisplays(), this.mainDisplay().id); }
+  /** Détachée par l'utilisateur sur son écran unique. */
+  get detached(): boolean { return this.store.value.widget.videoDetached && !this.secondDisplay(); }
+  /** Écran de la fenêtre vidéo : le second, sinon le seul si la vidéo est détachée, sinon aucune fenêtre. */
+  videoDisplay(): Display | null { return this.secondDisplay() ?? (this.detached ? this.mainDisplay() : null); }
+  hasVideoWindow(): boolean { return this.videoDisplay() !== null; }
+  private solo = false;
+  /** Détachée ou non : la fenêtre vidéo et le widget adaptent leurs boutons, leur taille et leur ordre d'affichage. */
+  syncVideo(): void {
+    if (this.detached === this.solo) return;
+    this.solo = this.detached;
+    this.resizeVideo();
+    for (const w of [this.widget, this.video]) if (w && !w.isDestroyed()) w.webContents.send('mw:widget', this.anchorFor());
   }
-  hasSecondary(): boolean { return this.videoDisplay() !== null; }
   /** Vrai seulement quand la vidéo est réellement affichée. */
   videoUp(): boolean { const v = this.video; return !!v && !v.isDestroyed() && v.isVisible() && !v.isMinimized(); }
   /** Affiche la vidéo sur le second écran, à sa place mémorisée ou au coin bas-droit. Sans second écran, ne fait rien. */
@@ -102,39 +111,56 @@ export class Windows {
     this.sizeVideo(this.videoRect(d));
     if (this.video!.isMinimized()) this.video!.restore();
     this.video!.showInactive();
+    this.settleVideo();
   }
+  /** Rien devant le lecteur, rien hors de l'écran : la fenêtre revient dans la zone utile et s'écarte du widget. */
+  settleVideo(): void {
+    const v = this.video;
+    if (!v || !this.videoUp() || v.isMaximized() || v.isFullScreen()) return;
+    const b = v.getBounds(), area = areaFor(b, screen.getAllDisplays().map((d) => d.workArea));
+    let n = keepInside(b, area);
+    if (this.widgetUp() && this.widget!.isVisible()) { const p = this.cardPosition(), z = this.card(), e = reach(this.store.value.widget, this.film); n = dodge(n, { x: p.x - e.w, y: p.y - e.h, width: z.w + e.w * 2, height: z.h + e.h * 2 }, area); }
+    if (n.x !== b.x || n.y !== b.y) v.setPosition(n.x, n.y);
+  }
+  private settleTimer: NodeJS.Timeout | null = null;
+  private settleSoon(ms = 350): void { if (this.settleTimer) clearTimeout(this.settleTimer); this.settleTimer = setTimeout(() => this.settleVideo(), ms); }
   /** Place et taille de la grande vidéo : celles mémorisées si elles sont encore visibles. */
   private videoRect(d: Display): Area {
     const s = this.store.value.videoWindow, saved = s.x != null && s.y != null && this.onScreen({ x: s.x, y: s.y, width: s.width, height: s.height });
-    return saved ? { x: s.x!, y: s.y!, width: s.width, height: s.height } : videoDefault(d.workArea);
+    return saved ? { x: s.x!, y: s.y!, width: s.width, height: s.height } : videoDefault(d.workArea, this.detached);
   }
   /** En mini, la fenêtre garde le coin bas-droit de la grande, avec un lecteur de 200 × 200 (le cadre s'y ajoute). */
   private sizeVideo(big: Area): void {
-    const v = this.video!, mini = this.store.value.widget.miniVideo;
+    const v = this.video!, mini = this.store.value.widget.miniVideo, solo = this.detached, bar = solo ? VIDEO_BAR : 0;
     v.setResizable(true);
-    const [w, h] = v.getSize() as [number, number], [cw, ch] = v.getContentSize() as [number, number], small = { width: VIDEO_MINI + w - cw, height: VIDEO_MINI + h - ch };
-    v.setMinimumSize(mini ? small.width : VIDEO_MIN.width, mini ? small.height : VIDEO_MIN.height);
-    v.setBounds(mini ? { x: big.x + big.width - small.width, y: big.y + big.height - small.height, ...small } : big);
+    const [w, h] = v.getSize() as [number, number], [cw, ch] = v.getContentSize() as [number, number], small = { width: VIDEO_MINI + w - cw, height: VIDEO_MINI + bar + h - ch };
+    v.setMinimumSize(mini ? small.width : VIDEO_MIN.width, mini ? small.height : VIDEO_MIN.height + bar);
+    v.setBounds(mini ? { x: big.x + big.width - small.width, y: big.y + big.height - small.height, ...small } : { ...big, height: Math.max(big.height, VIDEO_MIN.height + bar) });
     v.setResizable(!mini);
+    // Sur l'écran unique, les autres fenêtres la recouvriraient : YouTube exige un lecteur visible.
+    v.setAlwaysOnTop(solo, 'screen-saver');
   }
   /** Le format choisi change pendant que la vidéo est affichée. */
-  resizeVideo(): void { const d = this.videoDisplay(); if (d && this.videoUp()) this.sizeVideo(this.videoRect(d)); }
+  resizeVideo(): void { const d = this.videoDisplay(); if (d && this.videoUp()) { this.sizeVideo(this.videoRect(d)); this.settleVideo(); } }
   hideVideo(): void { const v = this.video; if (v && !v.isDestroyed() && v.isVisible()) v.hide(); }
   /** Un geste de lecture rouvre la vidéo que l'utilisateur avait fermée. */
   reopenVideo(): void { if (!this.videoDismissed) return; this.videoDismissed = false; this.onVisibility(); }
   /** Écran débranché ou résolution changée : la vidéo revient dans la zone visible. Sans second écran, la visibilité est revue : lecture au widget, ou pause. */
   rescueVideo(): void {
     const v = this.video;
-    if (v && !v.isDestroyed() && v.isVisible() && !this.onScreen(v.getBounds())) { const d = this.videoDisplay(); if (d) this.sizeVideo(videoDefault(d.workArea)); }
+    if (v && !v.isDestroyed() && v.isVisible() && !this.onScreen(v.getBounds())) { const d = this.videoDisplay(); if (d) this.sizeVideo(videoDefault(d.workArea, this.detached)); }
     this.onVisibility();
   }
   private createVideo(): void {
-    const w = new BrowserWindow({ width: 640, height: 360, minWidth: 340, minHeight: 260, show: false, backgroundColor: '#000000', title: 'MayouWave — Vidéo', icon: this.icon, autoHideMenuBar: true, webPreferences: { ...base('ui'), autoplayPolicy: 'no-user-gesture-required' } });
+    const w = new BrowserWindow({ width: 640, height: 360, minWidth: 340, minHeight: 260, show: false, maximizable: false, fullscreenable: false, backgroundColor: '#000000', title: 'MayouWave — Vidéo', icon: this.icon, autoHideMenuBar: true, webPreferences: { ...base('ui'), autoplayPolicy: 'no-user-gesture-required' } });
     harden(w); w.removeMenu(); this.video = w;
     const save = (): void => { if (this.videoSave) clearTimeout(this.videoSave); this.videoSave = setTimeout(() => { if (w.isDestroyed() || w.isFullScreen()) return; const b = w.getNormalBounds(), s = this.store.value.videoWindow;
       // En mini, seule la place change : la grande taille est gardée, accrochée au même coin bas-droit.
-      this.store.set({ videoWindow: this.store.value.widget.miniVideo ? { x: b.x + b.width - s.width, y: b.y + b.height - s.height, width: s.width, height: s.height } : { x: b.x, y: b.y, width: b.width, height: b.height } }); }, 400); };
-    w.on('move', save); w.on('resize', save);
+      const d = this.videoDisplay(), big = d ? this.videoRect(d) : s;
+      this.store.set({ videoWindow: this.store.value.widget.miniVideo ? { x: b.x + b.width - big.width, y: b.y + b.height - big.height, width: big.width, height: big.height } : { x: b.x, y: b.y, width: b.width, height: b.height } });
+      // Linux n'annonce pas la fin d'un déplacement : la place est vérifiée quand la fenêtre s'immobilise.
+      if (LINUX) this.settleVideo(); }, 400); };
+    w.on('move', save); w.on('resize', save); w.on('moved', () => this.settleVideo());
     // Fermer ou réduire la vidéo l'arrête : rien ne joue dans une fenêtre cachée ou réduite.
     w.on('close', (e) => { if (this.quitting) return; e.preventDefault(); this.videoDismissed = true; this.onVisibility(); });
     w.on('minimize', () => { if (this.quitting || w.isDestroyed()) return; this.videoDismissed = true; this.onVisibility(); });
@@ -189,6 +215,7 @@ export class Windows {
     if (this.quitting) return;
     this.wanted = true;
     if (!this.widget || this.widget.isDestroyed()) { this.createWidget(); this.onVisibility(); } else { this.place(this.cardPosition(), this.card()); this.widget.showInactive(); this.onVisibility(); }
+    this.settleSoon(700);
   }
   private createWidget(): void {
     const s = this.store.value.widget;
@@ -222,8 +249,8 @@ export class Windows {
     const a = screen.getDisplayNearestPoint({ x: p.x + Math.round(z.w / 2), y: p.y + Math.round(z.h / 2) }).workArea, dx = p.x + z.w / 2 - (a.x + a.width / 2);
     return { x: Math.abs(dx) < a.width * 0.07 ? 'center' : dx > 0 ? 'right' : 'left', y: p.y + z.h / 2 > a.y + a.height / 2 ? 'bottom' : 'top' };
   }
-  anchorFor(): Anchor { return { ...this.anchor(), film: this.film }; }
-  private tellAnchor(k: Anchor): void { this.widget?.webContents.send('mw:widget', { ...k, film: this.film }); }
+  anchorFor(): Anchor { return { ...this.anchor(), film: this.film, attach: this.detached }; }
+  private tellAnchor(k: Anchor): void { this.widget?.webContents.send('mw:widget', { ...k, film: this.film, attach: this.detached }); }
   private resizeWidget(prev: Settings['widget']): void { const o = cardSize(prev, this.film); this.reshape(o, this.cardPosition(o)); }
   private reshape(o: { w: number; h: number }, p: { x: number; y: number }): void {
     const z = this.card(), k = this.anchor(p, o), a = screen.getDisplayNearestPoint({ x: p.x + Math.round(o.w / 2), y: p.y + Math.round(o.h / 2) }).workArea;
@@ -236,7 +263,7 @@ export class Windows {
     const u = { w: Math.max(o.w, z.w), h: Math.max(o.h, z.h) };
     this.place({ x: k.x === 'right' ? n.x + z.w - u.w : k.x === 'center' ? Math.round(n.x + (z.w - u.w) / 2) : n.x, y: k.y === 'bottom' ? n.y + z.h - u.h : n.y }, u);
     if (this.sizeTimer) clearTimeout(this.sizeTimer);
-    this.sizeTimer = setTimeout(() => { this.moving = false; if (this.widget && !this.widget.isDestroyed()) this.place(this.cardPosition(), this.card()); }, 620);
+    this.sizeTimer = setTimeout(() => { this.moving = false; if (this.widget && !this.widget.isDestroyed()) this.place(this.cardPosition(), this.card()); this.settleVideo(); }, 620);
   }
   drag(phase: 'start' | 'end'): void {
     if (phase === 'end') { this.stopDrag(); return; }
@@ -279,6 +306,7 @@ export class Windows {
     p.x = to.x; p.y = to.y; this.tellAnchor(this.anchor(p, size));
     this.store.set({ widget: { x: p.x, y: p.y, displayId: screen.getDisplayNearestPoint({ x: p.x + Math.round(size.w / 2), y: p.y + Math.round(size.h / 2) }).id } });
     this.rescueWidget();
+    this.settleSoon();
   }
   /** Écran débranché ou résolution modifiée : on revient dans la zone visible. */
   rescueWidget(): void {

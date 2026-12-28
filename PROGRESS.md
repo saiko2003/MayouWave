@@ -1,6 +1,12 @@
 # Suivi de MayouWave
 
-Version 0.3.0 « Midnight Glass », état du 28 décembre 2026.
+Version 0.3.1 « Midnight Glass », état du 28 décembre 2026.
+
+## Nouveautés de la 0.3.1
+
+- **Détacher la vidéo du widget** avec un seul écran (widget, réglages, icône de notification) ; « Rattacher au widget » sous la vidéo. La fenêtre reste devant les autres, entière dans la zone utile, et s'écarte du widget.
+- `s16-video-detachee.mjs` : le parcours complet sur un écran réel. Le glissé à la souris y est simulé (la fenêtre est placée puis l'événement de fin de déplacement émis).
+- Publiée sur GitHub le 28 décembre 2026.
 
 ## Nouveautés de la 0.3.0
 

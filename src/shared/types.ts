@@ -184,6 +184,8 @@ export interface Settings {
     style: WidgetStyle; announce: boolean;
     /** Lecteur officiel au plus petit format permis (200 × 200) : widget, fenêtre vidéo et fenêtre principale. */
     miniVideo: boolean;
+    /** Avec un seul écran : le lecteur officiel a sa propre fenêtre au lieu d'être dans le widget. */
+    videoDetached: boolean;
     /** S'ouvre seul quand la fenêtre principale est réduite ou fermée, et se range à son retour. */
     auto: boolean;
   };

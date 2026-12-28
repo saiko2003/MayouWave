@@ -33,6 +33,8 @@ La version Linux est testée automatiquement sur Ubuntu 24.04, avec un écran vi
 
 Aucun compte ni aucune clé n'est nécessaire. Si tu avais une version précédente, ferme-la (« Quitter MayouWave ») et installe par-dessus : playlists, favoris et réglages sont conservés. Pour ouvrir le widget : `Ctrl+Alt+W`, le bouton du lecteur ou l'icône près de l'horloge. Réduis la fenêtre : le widget s'ouvre tout seul et la musique continue, YouTube compris. Avec un second écran branché, la vidéo YouTube s'affiche dans sa propre fenêtre, sur cet écran, et reste visible : c'est la règle de YouTube. La croix masque la fenêtre de la même façon. Pour tout arrêter, fais un clic droit sur l'icône, puis « Quitter MayouWave ».
 
+**Sortir la vidéo du widget :** le petit bouton au bout de la ligne de progression la met dans sa propre fenêtre, que tu poses où tu veux à l'écran ; « Rattacher au widget », sous la vidéo, la remet. Elle reste entière à l'écran et devant les autres fenêtres.
+
 **La vidéo prend trop de place ?** Le bouton « Vidéo mini » (barre de lecture, widget, réglages ou icône près de l'horloge) la réduit à 200 × 200 px, le plus petit format que YouTube autorise. Elle reste affichée : YouTube interdit de garder le son en cachant l'image.
 
 ## Raccourcis utiles

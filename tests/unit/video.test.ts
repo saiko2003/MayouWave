@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickSecondary, VIDEO_MIN, VIDEO_MINI, videoDefault } from '@shared/video';
+import { areaFor, dodge, keepInside, pickSecondary, VIDEO_BAR, VIDEO_MIN, VIDEO_MINI, videoDefault } from '@shared/video';
 import { filmShape, WIDGET_STYLES } from '@shared/widget';
 
 describe('vidéo sur un second écran', () => {
@@ -29,5 +29,35 @@ describe('vidéo mini', () => {
       expect(Math.min(m.vw, m.vh) * scale).toBeGreaterThanOrEqual(VIDEO_MINI);
       expect(m.w * m.h).toBeLessThan(g.w * g.h);
     }
+  });
+});
+
+describe('vidéo détachée : jamais hors de l’écran ni sous le widget', () => {
+  const screen = { x: 0, y: 0, width: 1920, height: 1040 }, card = { x: 1516, y: 880, width: 380, height: 136 };
+  const inside = (r: { x: number; y: number; width: number; height: number }) => r.x >= 0 && r.y >= 0 && r.x + r.width <= 1920 && r.y + r.height <= 1040;
+  const apart = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y;
+  it('par défaut : petite, avec la place du lecteur et du bouton', () => {
+    const v = videoDefault(screen, true);
+    expect(v.width).toBe(420);
+    expect(v.height - 40 - VIDEO_BAR).toBeGreaterThanOrEqual(200);
+    expect(inside(v)).toBe(true);
+  });
+  it('poussée hors de l’écran : elle revient entière', () => {
+    expect(inside(keepInside({ x: 1850, y: -90, width: 420, height: 310 }, screen))).toBe(true);
+  });
+  it('sur le widget : elle s’écarte, où qu’il soit', () => {
+    for (const at of [card, { ...card, x: 0, y: 0 }, { ...card, x: 0, y: 880 }, { ...card, x: 760, y: 450 }]) {
+      const v = dodge({ x: at.x - 20, y: at.y - 40, width: 420, height: 310 }, at, screen);
+      expect(apart(v, at)).toBe(true);
+      expect(inside(v)).toBe(true);
+    }
+  });
+  it('loin du widget : elle ne bouge pas', () => {
+    const v = { x: 100, y: 100, width: 420, height: 310 };
+    expect(dodge(v, card, screen)).toBe(v);
+  });
+  it('l’écran retenu est celui qui porte le plus de la fenêtre', () => {
+    const right = { x: 1920, y: 0, width: 1920, height: 1040 };
+    expect(areaFor({ x: 1800, y: 100, width: 420, height: 310 }, [screen, right])).toBe(right);
   });
 });

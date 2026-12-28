@@ -1,2 +1,5 @@
 html, body, #root { height: 100%; margin: 0; overflow: hidden; background: #000; }
-.video-frame { display: block; width: 100%; height: 100%; border: 0; }
+#root { display: flex; flex-direction: column; }
+.video-frame { display: block; flex: 1; min-height: 0; width: 100%; border: 0; }
+.attach { flex: none; height: 34px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; background: #151020; color: #F5F1FF; font: 600 12px/1 system-ui, sans-serif; cursor: pointer; }
+.attach:hover, .attach:focus-visible { background: #2A1C40; }

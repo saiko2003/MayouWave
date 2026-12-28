@@ -68,7 +68,7 @@ function start(): void {
   const official = new Official((h, c) => { const w = win[h]; if (w && !w.isDestroyed()) w.webContents.send('mw:official', c); }, () => player.position()), explorer = new Explorer();
   const mainSeen = () => !!win.main && !win.main.isDestroyed() && win.main.isVisible() && !win.main.isMinimized();
   /** Où le lecteur officiel joue maintenant : la fenêtre principale si elle est affichée, la vidéo sur un second écran, sinon le widget. */
-  const hostNow = (): OfficialHost | null => (mainSeen() ? 'main' : win.hasSecondary() ? (!win.videoDismissed && win.videoUp() ? 'video' : null) : win.widgetUp() ? 'widget' : null);
+  const hostNow = (): OfficialHost | null => (mainSeen() ? 'main' : win.hasVideoWindow() ? (!win.videoDismissed && win.videoUp() ? 'video' : null) : win.widgetUp() ? 'widget' : null);
   const player = new Player({ db, official: (c) => official.send(c), officialVisible: () => hostNow() === official.host, officialReopen: () => win.reopenVideo(), preferred: (t) => search.preferredFor(t), knownFull: (t) => search.knownFull(t), findFull: (t, ms) => search.findFull(t, ms), forgetFull: (t) => search.forgetFull(t), settings: () => settings.value, send: (c) => { if (win.engine && !win.engine.isDestroyed()) win.engine.webContents.send('engine:cmd', c); }, failure: (id) => audio.failure(id), forget: (id) => audio.forget(id), suggest: (t, ex) => taste.similar(t, ex) });
   audio.trackFor = (id) => player.trackFor(id);
   const search = new SearchService(db, lib, providers, () => settings.value, col), lyrics = new LyricsService(db, lib, () => settings.value);
@@ -125,13 +125,14 @@ function start(): void {
     // Fenêtre réduite : le widget prend le relais, avec le lecteur officiel s'il y en a un. Fenêtre rouverte : il le lui rend.
     if (now !== seen) { seen = now; if (now) win.autoWidget(false); else { explorer.hush(); if (settings.value.widget.auto && player.snapshot().item) win.autoWidget(true); } }
     // Fenêtre réduite, second écran : la vidéo s'affiche quand la lecture la demande ou joue déjà. Un titre chargé à l'arrêt ne fait rien surgir.
-    const snap = player.snapshot(), video = !now && !!snap.official && (snap.held || snap.status === 'loading' || snap.status === 'playing' || win.videoUp()) && win.hasSecondary() && !win.videoDismissed;
+    const snap = player.snapshot(), video = !now && !!snap.official && (snap.held || snap.status === 'loading' || snap.status === 'playing' || win.videoUp()) && win.hasVideoWindow() && !win.videoDismissed;
     if (video) win.showVideo();
     const at = hostNow();
     if (at !== host) { host = at; if (!at) player.officialVisibility(false); else if (at === official.host) player.officialVisibility(true); else { official.move(at); player.officialMoved(); } }
     // La vidéo ne se cache qu'une fois le lecteur parti : jamais de lecture dans une fenêtre cachée.
     if (!video) win.hideVideo();
     win.setFilm(host === 'widget' && !!player.snapshot().official);
+    win.syncVideo();
     const live = win.all().filter((w) => w.isVisible() && !w.isMinimized());
     player.setLevels(live.some((w) => subs.has(w.webContents.id)));
     for (const w of live) { w.webContents.send('mw:snapshot', player.snapshot()); w.webContents.send('mw:queue', player.queueSnapshot()); }
@@ -183,6 +184,13 @@ function start(): void {
       if (s.widget.clickThrough && !prev.widget.clickThrough && !win.clickThroughSafe()) { toast(LINUX ? 'Le raccourci de sortie n’a pas pu être réservé par le système. Choisis-en un autre avant d’activer ce mode.' : 'Le raccourci de sortie n’a pas pu être réservé par Windows. Choisis-en un autre avant d’activer ce mode.', 'error'); settings.set({ widget: { clickThrough: false } }); return; }
       win.applyWidget(s.widget, prev.widget);
       if (s.widget.miniVideo !== prev.widget.miniVideo) win.resizeVideo();
+      if (s.widget.videoDetached !== prev.widget.videoDetached) {
+        win.videoDismissed = false;
+        const playing = !!player.snapshot().official && !mainSeen();
+        // La fenêtre s'ouvre tout de suite, même en pause ; au retour, le widget s'ouvre pour accueillir le lecteur.
+        if (s.widget.videoDetached && playing && host === 'widget') win.showVideo(); else if (!s.widget.videoDetached && playing && !win.widgetUp()) win.autoWidget(true);
+        visibility();
+      }
     }
     win.applyLyrics(s.lyricsWindow, prev.lyricsWindow);
     if (!rebinding && JSON.stringify(s.globalShortcuts) !== JSON.stringify(prev.globalShortcuts)) bindGlobals();
@@ -193,7 +201,7 @@ function start(): void {
     discord.update(player.snapshot(), s);
   });
 
-  const tray = new AppTray(res(iconFile('tray.ico')), { toggle: () => player.toggle(), next: () => player.next(), prev: () => player.prev(), volume: (v) => settings.set({ volume: v, muted: false }), mute: () => settings.set({ muted: !settings.value.muted }), widget: () => win.toggleWidget(), clickThrough: actions['clickThrough']!, miniVideo: () => settings.set({ widget: { miniVideo: !settings.value.widget.miniVideo } }), lyrics: () => win.toggleLyrics(), open: () => win.showMain(), quit });
+  const tray = new AppTray(res(iconFile('tray.ico')), { toggle: () => player.toggle(), next: () => player.next(), prev: () => player.prev(), volume: (v) => settings.set({ volume: v, muted: false }), mute: () => settings.set({ muted: !settings.value.muted }), widget: () => win.toggleWidget(), clickThrough: actions['clickThrough']!, miniVideo: () => settings.set({ widget: { miniVideo: !settings.value.widget.miniVideo } }), videoDetached: () => settings.set({ widget: { videoDetached: !settings.value.widget.videoDetached } }), lyrics: () => win.toggleLyrics(), open: () => win.showMain(), quit });
   tray.update(player.snapshot(), settings.value, win.widgetUp());
 
   const ctx: Ctx = { official, explorer, secrets, db, lib, player, art, providers, col, imports, lyrics, search, settings, social, spotify, taste, win, quit, globalShortcuts: () => globals, toast, subscribe: (id, on) => { if (on) subs.add(id); else subs.delete(id); visibility(); }, firstRun };

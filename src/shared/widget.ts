@@ -32,4 +32,4 @@ export const cardSize = (s: W, film = false): { w: number; h: number } => { cons
 /** Une capsule peut s'agrandir un instant : la fenêtre garde cette place autour d'elle, transparente et traversée par les clics. */
 export const reach = (s: W, film = false): { w: number; h: number } => { if (film || s.format !== 'capsule') return { w: 0, h: 0 }; const a = shapeOf(s.style, 'capsule'), b = shapeOf(s.style, 'compact'); return { w: Math.round((b.w - a.w) * s.scale), h: Math.round((b.h - a.h) * s.scale) }; };
 /** Côté de l'écran où le widget est ancré, et s'il accueille le lecteur officiel. */
-export interface Anchor { x: 'left' | 'center' | 'right'; y: 'top' | 'bottom'; film?: boolean }
+export interface Anchor { /** Vidéo détachée sur l'écran unique : on peut la rattacher. */ attach?: boolean; x: 'left' | 'center' | 'right'; y: 'top' | 'bottom'; film?: boolean }

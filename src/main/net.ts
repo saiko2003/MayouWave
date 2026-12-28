@@ -36,7 +36,7 @@ const guardedLookup: net.LookupFunction = (host, opts, cb) => {
 };
 const agents = { 'http:': new http.Agent({ keepAlive: true, maxSockets: 12 }), 'https:': new https.Agent({ keepAlive: true, maxSockets: 12 }) };
 
-export const USER_AGENT = 'MayouWave/0.3.0 (desktop music player)';
+export const USER_AGENT = 'MayouWave/0.3.1 (desktop music player)';
 export interface FetchOpts { headers?: Record<string, string>; method?: string; body?: string | Uint8Array; signal?: AbortSignal; timeoutMs?: number; maxRedirects?: number }
 export interface NetResponse { status: number; headers: http.IncomingHttpHeaders; stream: http.IncomingMessage; url: string }
 
