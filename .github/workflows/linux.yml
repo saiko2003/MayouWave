@@ -3,6 +3,11 @@ name: Linux
 # Lancement à la main seulement : rien n'est publié ni déployé automatiquement.
 on:
   workflow_dispatch:
+    inputs:
+      brouillon:
+        description: Attacher les paquets Linux à un brouillon de version (invisible tant qu'il n'est pas publié)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,3 +84,23 @@ jobs:
             tests/.out/resultats
             tests/.out/linux
             weston.log
+
+  brouillon:
+    needs: linux
+    # Même si un test échoue : le brouillon reste privé, et les résultats sont relus avant toute publication.
+    if: ${{ !cancelled() && inputs.brouillon }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: paquets-linux
+          path: paquets
+      - name: Brouillon de version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p 'require("./package.json").version')"
+          gh release create "$version" --draft --target "$GITHUB_SHA" --title "MayouWave ${version#v}" --notes "Brouillon" paquets/*

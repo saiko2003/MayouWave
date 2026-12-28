@@ -111,7 +111,7 @@ export class Player extends EventEmitter<Events> {
     this.d.send({ c: 'levels', on: this.levelsOn });
     if (this.snap.official) return;
     this.loaded = false;
-    if (this.wantPlay && this.q.current) this.load(this.q.current, this.position(), true);
+    if (this.wantPlay && this.q.current) this.resume(this.q.current);
   }
   setLevels(on: boolean): void { if (on !== this.levelsOn) { this.levelsOn = on; this.d.send({ c: 'levels', on }); } }
 
@@ -197,12 +197,14 @@ export class Player extends EventEmitter<Events> {
     }
     this.start(item, startMs, auto);
   }
+  /** Un titre pas encore chargé repasse par la recherche de la version entière : relancer ne doit jamais glisser un extrait. */
+  private resume(item: QueueItem): void { if (partial(item.track)) this.playItem(item, this.position()); else this.load(item, this.position(), true); }
   private seeking = 0;
   private barren = 0;
   /** Le titre n'a qu'un extrait ou une fiche : on cherche d'abord le même enregistrement en entier. */
   private lookFull(item: QueueItem, startMs: number, auto: boolean): void {
     this.halt(); this.wantPlay = true; const n = this.seeking;
-    this.patch({ status: 'loading', error: null, official: null, held: false, durationMs: item.track.durationMs, seekable: false }, 0);
+    this.patch({ status: 'loading', error: null, official: null, held: false, durationMs: item.track.durationMs, seekable: false }, startMs);
     this.emit('queue', this.queueSnapshot()); this.save();
     void this.d.findFull(item.track, 9000).catch(() => null).then((t) => {
       if (n !== this.seeking || this.loaded || this.q.current?.uid !== item.uid) return;
@@ -278,7 +280,7 @@ export class Player extends EventEmitter<Events> {
     const cur = this.q.current;
     if (!cur) { const n = Q.advance(this.q, false); if (n) { this.q = n; this.playItem(n.current); } return; }
     this.d.send({ c: 'cancelFade' });
-    if (!this.loaded || this.snap.status === 'error') { this.load(cur, this.position(), true); return; }
+    if (!this.loaded || this.snap.status === 'error') { this.resume(cur); return; }
     this.wantPlay = true;
     if (this.snap.official) { this.d.officialReopen?.(); if (this.d.officialVisible()) { this.d.official({ c: 'play' }); this.patch({ held: false }); } else this.patch({ held: true }); return; }
     this.d.send({ c: 'play' });
