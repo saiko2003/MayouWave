@@ -1,6 +1,21 @@
 # Suivi de MayouWave
 
-Version 0.2.4 « Midnight Glass », état du 28 décembre 2026.
+Version 0.3.0 « Midnight Glass », état du 28 décembre 2026.
+
+## Nouveautés de la 0.3.0
+
+- **Version Linux** (x64) : paquet `.deb` et AppImage, construits et testés par GitHub Actions (`.github/workflows/linux.yml`).
+- **Vidéo mini** : le lecteur officiel peut passer à 200 × 200 px (widget, fenêtre vidéo, fenêtre principale). La vidéo normale reste le réglage par défaut. La vidéo n'est jamais cachée.
+- **Corrigé : un extrait de 30 s pouvait jouer** alors que les extraits sont coupés, si la lecture était relancée (ou si le moteur audio finissait de démarrer) pendant la recherche de la version entière. `tests/unit/player.test.ts` le reproduit.
+- **Licence d'usage personnel** (`LICENSE`), composants tiers (`THIRD_PARTY_NOTICES.md`), dépôt GitHub.
+
+### Vérification
+
+- `npm run check` : 106 tests unitaires et serveur.
+- Windows, application empaquetée : 15 scénarios. `s5` a parfois 1 px d'écart sur la taille du widget (compact ou étendu) et passe à la relance.
+- Linux, Ubuntu 24.04 sur une machine GitHub avec écran virtuel : 14 scénarios sur 15 avec le paquet `.deb` installé. `s12` échoue parce que YouTube y refuse une vidéo précise (« réservée à YouTube ») ; la même joue sous Windows en France, et `s13` et `s15` lisent YouTube sous Linux.
+- Linux, lancements directs : sous Wayland l'application se relance par XWayland ; bac à sable actif avec le `.deb` ; **absent avec l'AppImage sur un Ubuntu aux réglages d'origine**, et signalé à l'écran.
+- **Non testé** : un vrai bureau Linux (GNOME, KDE), une vraie clé YouTube sous Linux, un vrai second écran, l'installation de l'installateur 0.3.0 par-dessus la version en place.
 
 ## Nouveautés de la 0.2.4
 
